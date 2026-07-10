@@ -5,6 +5,8 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from src.question import QUESTIONS
 from src.keyboards import keyboard_main, inline, inlineg, ret
+from db.users import get_user, create_user
+from db.results import get_score
 
 router = Router()
 
