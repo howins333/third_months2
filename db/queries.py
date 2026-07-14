@@ -33,6 +33,8 @@ UPDATE_USER_USERNAME = 'UPDATE users SET username = ? WHERE telegram_id = ?'
 
 DELETE_USER = 'DELETE FROM users WHERE telegram_id = ?'
 
+
+
 INSERT_RESULT = """
     INSERT INTO results (user_id, questions_id, is_correct) VALUES (?, ?, ?)
 """
@@ -41,3 +43,8 @@ GET_SCORE_BY_USER_ID = """
     SELECT COUNT(*) AS total, SUM(is_correct) AS correct FROM results WHERE user_id = ?
 """
 
+
+
+INSERT = "INSERT INTO questions (question_text, correct_answer) VALUES (?, ?)"
+SELECT_ALL = "SELECT id, question_text, correct_answer FROM questions"
+DELETE = "DELETE FROM questions WHERE id = ?"

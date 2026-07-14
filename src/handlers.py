@@ -1,12 +1,13 @@
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery
-from aiogram.filters import CommandStart, Command
+from aiogram.filters import CommandStart, Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from src.question import QUESTIONS
 from src.keyboards import keyboard_main, inline, inlineg, ret
 from db.users import get_user, create_user
 from db.results import get_score
+from db.questions import add_question, get_all_questions, delete_question
 
 router = Router()
 
@@ -15,11 +16,95 @@ class Quiz(StatesGroup):
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
+    user = create_user(
+        telegram_id=message.from_user.id,
+        username=message.from_user.username or "Аноним"
+    )
     await message.answer(
-        f'Привет {message.from_user.first_name}! Выбери один язык программирования для своего обучения! если незнаешь какой выбрать используй команду /help.',
-        reply_markup=keyboard_main
+        f'Привет {message.from_user.first_name}! Выбери один язык программирования для своего обучения! если незнаешь какой выбрать используй команду /help.'
     )
     # await message.answer('Привет! Я бот которого создали для обучения и понимания того как работают боты')
+
+class DELquestion(StatesGroup):
+    DEL = State()
+@router.message(Command('del'))
+async def delete_question(message: Message, state: FSMContext):
+    await state.set_state(DELquestion.DEL)
+    await message.answer('введите айди вопроса для удаления:')
+
+@router.message(DELquestion.DEL)
+async def get_id(message: Message, state: FSMContext):
+    if not message.text.isdigit():
+        await message.answer("Введите только число")
+        return
+
+    question_id = int(message.text)
+
+    delete_question(question_id)
+
+    await state.clear()
+    await message.answer("Вопрос был удален")
+
+class AddQuestionState(StatesGroup):
+    question = State()
+    answer = State()
+
+@router.message(Command('add'))
+async def addd_question(message: Message, state: FSMContext):
+    await state.set_state(AddQuestionState.question)
+    await message.answer("Введите вопрос:")
+
+@router.message(AddQuestionState.question)
+async def get_question(message: Message, state: FSMContext):
+    await state.update_data(question_text=message.text.strip().lower())
+
+    await state.set_state(AddQuestionState.answer)
+    await message.answer("правильный ответ:")
+
+@router.message(AddQuestionState.answer)
+async def get_answer(message: Message, state: FSMContext):
+    data = await state.get_data()
+
+    add_question(
+        question_text=data["question_text"],
+        correct_answer=message.text.strip().lower()
+    )
+
+    await state.clear()
+    await message.answer("Вопрос успешно добавлен!")
+
+
+@router.message(Command('list'))
+async def list_command(message: Message):
+    
+    formatted_list = []
+    counter = 1  
+    
+    for row in get_all_questions():
+        line = f"{counter}. id: {row['id']}, questions_text: {row['questions_text']}, correct_answer: {row['correct_answer']}"
+        formatted_list.append(line)
+        counter += 1
+    
+    if not formatted_list:
+        await message.answer("В базе данных пока нет вопросов.")
+    else:
+        await message.answer("\n".join(formatted_list))
+
+@router.callback_query(F.data == "my_score")
+async def my_score(callback: CallbackQuery):
+    user = get_user(
+        telegram_id=callback.from_user.id
+    )
+
+    if not user:
+        await callback.answer('User Not Found', show_alert=True)
+        return
+    
+    data = get_score(
+        user_id=user["id"]
+    )
+    await callback.answer('')
+    await callback.message.answer(f'Твой счет: {data["correct"] or 0}/{data["total"] or 0}', show_alert=True)
 
 @router.message(Command('game'))
 async def cmd_game(message: Message):
