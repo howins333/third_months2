@@ -8,6 +8,7 @@ from src.keyboards import keyboard_main, inline, inlineg, ret
 from db.users import get_user, create_user
 from db.results import get_score
 from db.questions import add_question, get_all_questions, delete_question
+from db.stats import top_users
 
 router = Router()
 
@@ -24,6 +25,18 @@ async def cmd_start(message: Message):
         f'Привет {message.from_user.first_name}! Выбери один язык программирования для своего обучения! если незнаешь какой выбрать используй команду /help.'
     )
     # await message.answer('Привет! Я бот которого создали для обучения и понимания того как работают боты')
+
+@router.message(Command('rating'))
+async def cmd_rating(message: Message):
+    get_top = top_users()
+    if not get_top:
+        await message.answer('еще нету')
+        return
+    text = 'топ 3 пользователя\n\n'
+    for i, rows in enumerate(get_top):
+        username = rows['username'] or rows['telegram_id']
+        text += f'{i}: {username} - {rows['correct']} правильных ответов'
+    await message.answer(text)
 
 class DELquestion(StatesGroup):
     DEL = State()

@@ -46,5 +46,9 @@ GET_SCORE_BY_USER_ID = """
 
 
 INSERT = "INSERT INTO questions (question_text, correct_answer) VALUES (?, ?)"
+
 SELECT_ALL = "SELECT id, question_text, correct_answer FROM questions"
+
 DELETE = "DELETE FROM questions WHERE id = ?"
+
+GET_TOP_USERS = "SELECT users.username, users.telegram_id, COUNT(results.id) AS correct FROM results AS r JOIN users ON user.id = r.user_id WHERE r.is_correct = 1 GROUP BY r.user_id ORDER BY correct DESC LIMIT 3"
